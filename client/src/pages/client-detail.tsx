@@ -310,8 +310,8 @@ export default function ClientDetail() {
                     data-testid={`slider-${key}`}
                   />
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">Below Average</span>
-                    <span className="text-xs text-muted-foreground">Perfect</span>
+                    <span className="text-xs text-muted-foreground">{key === "price" ? "Important" : "Below Average"}</span>
+                    <span className="text-xs text-muted-foreground">{key === "price" ? "Not Important" : "Perfect"}</span>
                   </div>
                   <ScoreBar value={qualValues[key] ?? 5} />
                 </div>
