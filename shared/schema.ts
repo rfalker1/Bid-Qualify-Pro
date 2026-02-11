@@ -73,12 +73,22 @@ export const publicLinks = pgTable("public_links", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const clientInvites = pgTable("client_invites", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  contractorId: varchar("contractor_id").notNull(),
+  email: text("email").notNull(),
+  token: varchar("token", { length: 64 }).notNull().unique(),
+  status: varchar("status", { length: 20 }).notNull().default("pending"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertContractorSchema = createInsertSchema(contractors).omit({ id: true, trialStartDate: true });
 export const insertTeamMemberSchema = createInsertSchema(teamMembers).omit({ id: true });
 export const insertClientSchema = createInsertSchema(clients).omit({ id: true, createdAt: true });
 export const insertQualificationSchema = createInsertSchema(qualifications).omit({ id: true, createdAt: true, totalScore: true });
 export const insertJobEstimateSchema = createInsertSchema(jobEstimates).omit({ id: true, createdAt: true });
 export const insertPublicLinkSchema = createInsertSchema(publicLinks).omit({ id: true, createdAt: true });
+export const insertClientInviteSchema = createInsertSchema(clientInvites).omit({ id: true, createdAt: true });
 
 export type Contractor = typeof contractors.$inferSelect;
 export type InsertContractor = z.infer<typeof insertContractorSchema>;
@@ -92,6 +102,8 @@ export type JobEstimate = typeof jobEstimates.$inferSelect;
 export type InsertJobEstimate = z.infer<typeof insertJobEstimateSchema>;
 export type PublicLink = typeof publicLinks.$inferSelect;
 export type InsertPublicLink = z.infer<typeof insertPublicLinkSchema>;
+export type ClientInvite = typeof clientInvites.$inferSelect;
+export type InsertClientInvite = z.infer<typeof insertClientInviteSchema>;
 
 export type EstimateItem = {
   description: string;

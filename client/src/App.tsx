@@ -17,6 +17,7 @@ import ClientDetail from "@/pages/client-detail";
 import LinksPage from "@/pages/links";
 import SettingsPage from "@/pages/settings";
 import PublicForm from "@/pages/public-form";
+import InviteForm from "@/pages/invite-form";
 import { Skeleton } from "@/components/ui/skeleton";
 
 function AuthenticatedRouter() {
@@ -74,6 +75,7 @@ function AppContent() {
   return (
     <Switch>
       <Route path="/form/:token" component={PublicForm} />
+      <Route path="/invite/:token" component={InviteForm} />
       <Route>
         {user ? <AuthenticatedLayout /> : <Landing />}
       </Route>

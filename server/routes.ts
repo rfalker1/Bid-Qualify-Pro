@@ -2,10 +2,11 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
-import { insertClientSchema, insertQualificationSchema } from "@shared/schema";
+import { insertClientSchema, insertQualificationSchema, QUALIFICATION_LABELS } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import sgMail from "@sendgrid/mail";
 
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -288,6 +289,151 @@ export async function registerRoutes(
       });
       res.json(client);
     } catch (error) {
+      res.status(500).json({ message: "Failed to submit" });
+    }
+  });
+
+  app.delete("/api/clients/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contractor = await getOrCreateContractor(userId);
+      const client = await storage.getClient(req.params.id);
+      if (!client || client.contractorId !== contractor.id) {
+        return res.status(404).json({ message: "Client not found" });
+      }
+      await storage.deleteClient(req.params.id);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete client" });
+    }
+  });
+
+  app.get("/api/invites", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contractor = await getOrCreateContractor(userId);
+      const invites = await storage.getInvitesByContractor(contractor.id);
+      res.json(invites);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get invites" });
+    }
+  });
+
+  app.post("/api/invites", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contractor = await getOrCreateContractor(userId);
+      const { email } = req.body;
+
+      if (!email || typeof email !== "string" || !email.includes("@")) {
+        return res.status(400).json({ message: "Valid email is required" });
+      }
+
+      const invite = await storage.createInvite(contractor.id, email);
+
+      const appUrl = `${req.protocol}://${req.get("host")}`;
+      const inviteUrl = `${appUrl}/invite/${invite.token}`;
+
+      if (process.env.SENDGRID_API_KEY) {
+        sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+        const businessName = contractor.businessName || "A contractor";
+        await sgMail.send({
+          to: email,
+          from: process.env.SENDGRID_FROM_EMAIL || "noreply@bidqualifypro.com",
+          subject: `${businessName} has invited you to share your project details`,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <h2 style="color: #F59E0B;">BidQualify Pro</h2>
+              <p>Hello,</p>
+              <p><strong>${businessName}</strong> has invited you to share your project information. Please click the button below to fill out your details, including your contact information, project preferences, and photos.</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${inviteUrl}" style="background-color: #F59E0B; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">
+                  Fill Out Project Details
+                </a>
+              </div>
+              <p style="color: #666; font-size: 14px;">Or copy and paste this link into your browser:</p>
+              <p style="color: #666; font-size: 14px; word-break: break-all;">${inviteUrl}</p>
+              <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
+              <p style="color: #999; font-size: 12px;">This invitation was sent via BidQualify Pro.</p>
+            </div>
+          `,
+        });
+      }
+
+      res.json(invite);
+    } catch (error: any) {
+      console.error("Invite error:", error);
+      res.status(500).json({ message: "Failed to send invite" });
+    }
+  });
+
+  app.get("/api/invite/:token", async (req, res) => {
+    try {
+      const invite = await storage.getInviteByToken(req.params.token);
+      if (!invite) return res.status(404).json({ message: "Invite not found" });
+      res.json({ contractorId: invite.contractorId, email: invite.email, status: invite.status });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to verify invite" });
+    }
+  });
+
+  app.post("/api/invite/:token/submit", upload.array("photos", 3), async (req, res) => {
+    try {
+      const invite = await storage.getInviteByToken(req.params.token);
+      if (!invite || invite.status === "completed") {
+        return res.status(404).json({ message: "Invite not found or already completed" });
+      }
+
+      const body = JSON.parse(req.body.data || "{}");
+
+      if (!body.name || !body.name.trim()) {
+        return res.status(400).json({ message: "Name is required" });
+      }
+      const email = body.email || invite.email;
+      const phone = body.phone;
+      if (!email || !email.trim()) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      if (!phone || !phone.trim()) {
+        return res.status(400).json({ message: "Phone is required" });
+      }
+
+      const client = await storage.createClient({
+        contractorId: invite.contractorId,
+        name: body.name.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        address: body.address || "",
+        contractingType: body.contractingType || "",
+        preferredPayment: body.preferredPayment || "",
+        bidsReceived: body.bidsReceived ? Number(body.bidsReceived) : undefined,
+        completionDate: body.completionDate || "",
+        notes: body.notes || "",
+      });
+
+      if (body.qualifications) {
+        const qualKeys = Object.keys(QUALIFICATION_LABELS);
+        const qualData: any = {
+          clientId: client.id,
+          contractorId: invite.contractorId,
+        };
+        qualKeys.forEach((k) => {
+          qualData[k] = Number(body.qualifications[k]) || 5;
+        });
+        await storage.upsertQualification(qualData);
+      }
+
+      const files = req.files as Express.Multer.File[];
+      if (files && files.length > 0) {
+        const photos = files.map((f) => `/uploads/${f.filename}`).slice(0, 3);
+        await storage.updateClientPhotos(client.id, photos);
+      }
+
+      await storage.updateInviteStatus(invite.id, "completed");
+
+      res.json({ success: true, clientId: client.id });
+    } catch (error) {
+      console.error("Invite submit error:", error);
       res.status(500).json({ message: "Failed to submit" });
     }
   });

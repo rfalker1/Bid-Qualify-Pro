@@ -1,11 +1,12 @@
 import {
-  contractors, clients, qualifications, jobEstimates, publicLinks, teamMembers,
+  contractors, clients, qualifications, jobEstimates, publicLinks, teamMembers, clientInvites,
   type Contractor, type InsertContractor,
   type Client, type InsertClient,
   type Qualification, type InsertQualification,
   type JobEstimate, type InsertJobEstimate,
   type PublicLink, type InsertPublicLink,
   type TeamMember, type InsertTeamMember,
+  type ClientInvite, type InsertClientInvite,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc } from "drizzle-orm";
@@ -20,6 +21,7 @@ export interface IStorage {
   getClient(id: string): Promise<Client | undefined>;
   createClient(data: InsertClient): Promise<Client>;
   updateClientPhotos(id: string, photos: string[]): Promise<Client>;
+  deleteClient(id: string): Promise<void>;
 
   getQualificationByClient(clientId: string): Promise<Qualification | undefined>;
   getQualificationsByContractor(contractorId: string): Promise<Qualification[]>;
@@ -32,6 +34,11 @@ export interface IStorage {
   getLinkByToken(token: string): Promise<PublicLink | undefined>;
   createLink(contractorId: string): Promise<PublicLink>;
   deleteLink(id: string): Promise<void>;
+
+  getInvitesByContractor(contractorId: string): Promise<ClientInvite[]>;
+  getInviteByToken(token: string): Promise<ClientInvite | undefined>;
+  createInvite(contractorId: string, email: string): Promise<ClientInvite>;
+  updateInviteStatus(id: string, status: string): Promise<ClientInvite>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -67,6 +74,21 @@ export class DatabaseStorage implements IStorage {
   async updateClientPhotos(id: string, photos: string[]): Promise<Client> {
     const [c] = await db.update(clients).set({ photos }).where(eq(clients.id, id)).returning();
     return c;
+  }
+
+  async deleteClient(id: string): Promise<void> {
+    const client = await this.getClient(id);
+    if (client?.photos && Array.isArray(client.photos)) {
+      const fs = await import("fs");
+      const path = await import("path");
+      for (const photo of client.photos) {
+        const filePath = path.join(process.cwd(), photo.startsWith("/") ? photo.slice(1) : photo);
+        try { fs.unlinkSync(filePath); } catch {}
+      }
+    }
+    await db.delete(qualifications).where(eq(qualifications.clientId, id));
+    await db.delete(jobEstimates).where(eq(jobEstimates.clientId, id));
+    await db.delete(clients).where(eq(clients.id, id));
   }
 
   async getQualificationByClient(clientId: string): Promise<Qualification | undefined> {
@@ -138,6 +160,26 @@ export class DatabaseStorage implements IStorage {
 
   async deleteLink(id: string): Promise<void> {
     await db.delete(publicLinks).where(eq(publicLinks.id, id));
+  }
+
+  async getInvitesByContractor(contractorId: string): Promise<ClientInvite[]> {
+    return db.select().from(clientInvites).where(eq(clientInvites.contractorId, contractorId)).orderBy(desc(clientInvites.createdAt));
+  }
+
+  async getInviteByToken(token: string): Promise<ClientInvite | undefined> {
+    const [i] = await db.select().from(clientInvites).where(eq(clientInvites.token, token));
+    return i;
+  }
+
+  async createInvite(contractorId: string, email: string): Promise<ClientInvite> {
+    const token = randomBytes(32).toString("hex");
+    const [i] = await db.insert(clientInvites).values({ contractorId, email, token, status: "pending" }).returning();
+    return i;
+  }
+
+  async updateInviteStatus(id: string, status: string): Promise<ClientInvite> {
+    const [i] = await db.update(clientInvites).set({ status }).where(eq(clientInvites.id, id)).returning();
+    return i;
   }
 }
 
