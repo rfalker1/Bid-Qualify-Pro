@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import {
   Form,
   FormControl,
@@ -354,24 +355,42 @@ export default function InviteForm() {
               <div className="space-y-4">
                 {qualKeys.map((key) => (
                   <div key={key} className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <label className="text-sm font-medium">{QUALIFICATION_LABELS[key]}</label>
-                      <span className="text-sm font-bold tabular-nums w-6 text-right" data-testid={`text-invite-qual-${key}`}>
-                        {qualValues[key] ?? 5}
-                      </span>
-                    </div>
-                    <Slider
-                      min={1}
-                      max={10}
-                      step={1}
-                      value={[qualValues[key] ?? 5]}
-                      onValueChange={([v]) => setQualValues((prev) => ({ ...prev, [key]: v }))}
-                      data-testid={`slider-invite-${key}`}
-                    />
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs text-muted-foreground">{key === "price" ? "Important" : key === "completionSpeed" || key === "communication" || key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "noSmoking" ? "Not Important" : "Below Average"}</span>
-                      <span className="text-xs text-muted-foreground">{key === "price" ? "Not Important" : key === "completionSpeed" || key === "communication" || key === "noSmoking" ? "Very Important" : key === "bidderOnJobsite" || key === "abilityToMonitor" ? "Important" : "Perfect"}</span>
-                    </div>
+                    {key === "noSmoking" ? (
+                      <div className="flex items-center justify-between gap-4 py-2">
+                        <label className="text-sm font-medium">Smoking or No Smoking</label>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-muted-foreground">{(qualValues[key] ?? 1) >= 6 ? "No Smoking" : "Smoking"}</span>
+                          <Switch
+                            checked={(qualValues[key] ?? 1) >= 6}
+                            onCheckedChange={(checked) =>
+                              setQualValues((prev) => ({ ...prev, [key]: checked ? 10 : 1 }))
+                            }
+                            data-testid="toggle-invite-noSmoking"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between gap-2">
+                          <label className="text-sm font-medium">{QUALIFICATION_LABELS[key]}</label>
+                          <span className="text-sm font-bold tabular-nums w-6 text-right" data-testid={`text-invite-qual-${key}`}>
+                            {qualValues[key] ?? 5}
+                          </span>
+                        </div>
+                        <Slider
+                          min={1}
+                          max={10}
+                          step={1}
+                          value={[qualValues[key] ?? 5]}
+                          onValueChange={([v]) => setQualValues((prev) => ({ ...prev, [key]: v }))}
+                          data-testid={`slider-invite-${key}`}
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-muted-foreground">{key === "price" ? "Important" : key === "completionSpeed" || key === "communication" || key === "bidderOnJobsite" || key === "abilityToMonitor" ? "Not Important" : "Below Average"}</span>
+                          <span className="text-xs text-muted-foreground">{key === "price" ? "Not Important" : key === "completionSpeed" || key === "communication" ? "Very Important" : key === "bidderOnJobsite" || key === "abilityToMonitor" ? "Important" : "Perfect"}</span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))}
               </div>
