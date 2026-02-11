@@ -1,0 +1,419 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useRoute, Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import { useState, useEffect } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { Client, Qualification, JobEstimate, EstimateItem } from "@shared/schema";
+import { QUALIFICATION_LABELS } from "@shared/schema";
+import {
+  ArrowLeft,
+  Save,
+  Trash2,
+  Plus,
+  Mail,
+  Phone,
+  MapPin,
+  Calendar,
+  DollarSign,
+  Image,
+  Upload,
+} from "lucide-react";
+
+const qualKeys = Object.keys(QUALIFICATION_LABELS) as Array<keyof typeof QUALIFICATION_LABELS>;
+
+function ScoreBar({ value, max = 10 }: { value: number; max?: number }) {
+  const pct = (value / max) * 100;
+  return (
+    <div className="h-2 bg-muted rounded-full overflow-hidden">
+      <div
+        className="h-full bg-primary rounded-full transition-all duration-300"
+        style={{ width: `${pct}%` }}
+      />
+    </div>
+  );
+}
+
+export default function ClientDetail() {
+  const [, params] = useRoute("/clients/:id");
+  const clientId = params?.id;
+  const { toast } = useToast();
+  const [tab, setTab] = useState("info");
+
+  const { data: client, isLoading: clientLoading } = useQuery<Client>({
+    queryKey: ["/api/clients", clientId],
+    enabled: !!clientId,
+  });
+
+  const { data: qualification, isLoading: qualLoading } = useQuery<Qualification | null>({
+    queryKey: ["/api/qualifications", clientId],
+    enabled: !!clientId,
+  });
+
+  const { data: estimate } = useQuery<JobEstimate | null>({
+    queryKey: ["/api/estimates", clientId],
+    enabled: !!clientId,
+  });
+
+  const [qualValues, setQualValues] = useState<Record<string, number>>(() => {
+    const vals: Record<string, number> = {};
+    qualKeys.forEach((k) => { vals[k] = 5; });
+    return vals;
+  });
+  const [estimateItems, setEstimateItems] = useState<EstimateItem[]>([]);
+
+  useEffect(() => {
+    if (qualification) {
+      const vals: Record<string, number> = {};
+      qualKeys.forEach((k) => {
+        vals[k] = (qualification as any)[k] ?? 5;
+      });
+      setQualValues(vals);
+    }
+  }, [qualification]);
+
+  useEffect(() => {
+    if (estimate) {
+      setEstimateItems((estimate.items as EstimateItem[]) || []);
+    }
+  }, [estimate]);
+
+  const saveQualMutation = useMutation({
+    mutationFn: async () => {
+      const body = { clientId, ...qualValues };
+      const res = await apiRequest("POST", "/api/qualifications", body);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/qualifications", clientId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/qualifications"] });
+      toast({ title: "Scores saved" });
+    },
+    onError: (e: Error) => {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    },
+  });
+
+  const saveEstimateMutation = useMutation({
+    mutationFn: async () => {
+      const total = estimateItems.reduce((s, i) => s + (Number(i.price) || 0), 0);
+      const body = { clientId, items: estimateItems, totalPrice: total.toFixed(2) };
+      const res = await apiRequest("POST", "/api/estimates", body);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/estimates", clientId] });
+      toast({ title: "Estimate saved" });
+    },
+    onError: (e: Error) => {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    },
+  });
+
+  const uploadMutation = useMutation({
+    mutationFn: async (files: FileList) => {
+      const formData = new FormData();
+      Array.from(files).forEach((f) => formData.append("photos", f));
+      const res = await fetch(`/api/clients/${clientId}/photos`, {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Upload failed");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients", clientId] });
+      toast({ title: "Photos uploaded" });
+    },
+    onError: (e: Error) => {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    },
+  });
+
+  const totalScore = Object.values(qualValues).reduce((s, v) => s + v, 0);
+  const estimateTotal = estimateItems.reduce((s, i) => s + (Number(i.price) || 0), 0);
+
+  if (clientLoading) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto space-y-6">
+        <Skeleton className="h-10 w-48" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (!client) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto text-center">
+        <p className="text-muted-foreground">Client not found.</p>
+        <Link href="/clients"><Button variant="outline" className="mt-4">Back to Clients</Button></Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <div className="flex items-center gap-3 flex-wrap">
+        <Link href="/clients">
+          <Button size="icon" variant="ghost" data-testid="button-back">
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
+        </Link>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-2xl font-bold truncate" data-testid="text-client-detail-name">{client.name}</h1>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            {client.contractingType && <Badge variant="secondary">{client.contractingType}</Badge>}
+            {qualification && (
+              <Badge variant={totalScore >= 77 ? "default" : "outline"}>
+                Score: {totalScore}/110
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList className="grid grid-cols-4 w-full">
+          <TabsTrigger value="info" data-testid="tab-info">Info</TabsTrigger>
+          <TabsTrigger value="qualify" data-testid="tab-qualify">Qualify</TabsTrigger>
+          <TabsTrigger value="estimate" data-testid="tab-estimate">Estimate</TabsTrigger>
+          <TabsTrigger value="photos" data-testid="tab-photos">Photos</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="info" className="mt-4 space-y-4">
+          <Card className="p-5 space-y-4">
+            <h2 className="font-semibold">Client Information</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {client.email && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <span data-testid="text-detail-email">{client.email}</span>
+                </div>
+              )}
+              {client.phone && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Phone className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <span data-testid="text-detail-phone">{client.phone}</span>
+                </div>
+              )}
+              {client.address && (
+                <div className="flex items-center gap-2 text-sm">
+                  <MapPin className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <span data-testid="text-detail-address">{client.address}</span>
+                </div>
+              )}
+              {client.completionDate && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Calendar className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <span>Target: {client.completionDate}</span>
+                </div>
+              )}
+              {client.preferredPayment && (
+                <div className="flex items-center gap-2 text-sm">
+                  <DollarSign className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+                  <span>Payment: {client.preferredPayment}</span>
+                </div>
+              )}
+              {client.bidsReceived !== null && client.bidsReceived !== undefined && (
+                <div className="text-sm">
+                  <span className="text-muted-foreground">Bids received: </span>
+                  <span className="font-medium">{client.bidsReceived}</span>
+                </div>
+              )}
+            </div>
+            {client.notes && (
+              <div className="pt-2 border-t text-sm">
+                <p className="text-muted-foreground mb-1">Notes</p>
+                <p>{client.notes}</p>
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="qualify" className="mt-4 space-y-4">
+          <Card className="p-5 space-y-5">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-semibold">Qualification Scores</h2>
+              <div className="text-right">
+                <p className="text-2xl font-bold text-primary" data-testid="text-total-score">{totalScore}</p>
+                <p className="text-xs text-muted-foreground">out of 110</p>
+              </div>
+            </div>
+            <div className="space-y-4">
+              {qualKeys.map((key) => (
+                <div key={key} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-sm font-medium">{QUALIFICATION_LABELS[key]}</label>
+                    <span className="text-sm font-bold tabular-nums w-6 text-right" data-testid={`text-qual-${key}`}>
+                      {qualValues[key] ?? 5}
+                    </span>
+                  </div>
+                  <Slider
+                    min={1}
+                    max={10}
+                    step={1}
+                    value={[qualValues[key] ?? 5]}
+                    onValueChange={([v]) =>
+                      setQualValues((prev) => ({ ...prev, [key]: v }))
+                    }
+                    data-testid={`slider-${key}`}
+                  />
+                  <ScoreBar value={qualValues[key] ?? 5} />
+                </div>
+              ))}
+            </div>
+            <Button
+              onClick={() => saveQualMutation.mutate()}
+              disabled={saveQualMutation.isPending}
+              className="w-full"
+              data-testid="button-save-qualification"
+            >
+              <Save className="w-4 h-4 mr-2" />
+              {saveQualMutation.isPending ? "Saving..." : "Save Qualification Scores"}
+            </Button>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="estimate" className="mt-4 space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-semibold">Job Estimate</h2>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEstimateItems([...estimateItems, { description: "", price: 0 }])}
+                data-testid="button-add-line-item"
+              >
+                <Plus className="w-4 h-4 mr-1" /> Add Item
+              </Button>
+            </div>
+
+            {estimateItems.length === 0 ? (
+              <div className="text-center py-8">
+                <DollarSign className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                <p className="text-sm text-muted-foreground">No line items yet. Add items to build your estimate.</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-[1fr_120px_40px] gap-2 text-xs font-medium text-muted-foreground px-1">
+                  <span>Description</span>
+                  <span className="text-right">Price</span>
+                  <span />
+                </div>
+                {estimateItems.map((item, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_120px_40px] gap-2 items-center">
+                    <Input
+                      value={item.description}
+                      onChange={(e) => {
+                        const updated = [...estimateItems];
+                        updated[i] = { ...updated[i], description: e.target.value };
+                        setEstimateItems(updated);
+                      }}
+                      placeholder="Line item description"
+                      data-testid={`input-estimate-desc-${i}`}
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      value={item.price || ""}
+                      onChange={(e) => {
+                        const updated = [...estimateItems];
+                        updated[i] = { ...updated[i], price: Number(e.target.value) || 0 };
+                        setEstimateItems(updated);
+                      }}
+                      placeholder="0.00"
+                      className="text-right"
+                      data-testid={`input-estimate-price-${i}`}
+                    />
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => setEstimateItems(estimateItems.filter((_, j) => j !== i))}
+                      data-testid={`button-remove-item-${i}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="flex items-center justify-between pt-3 border-t font-semibold">
+                  <span>Total</span>
+                  <span className="text-lg" data-testid="text-estimate-total">
+                    ${estimateTotal.toLocaleString("en-US", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <Button
+              onClick={() => saveEstimateMutation.mutate()}
+              disabled={saveEstimateMutation.isPending}
+              className="w-full"
+              data-testid="button-save-estimate"
+            >
+              <Save className="w-4 h-4 mr-2" />
+              {saveEstimateMutation.isPending ? "Saving..." : "Save Estimate"}
+            </Button>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="photos" className="mt-4 space-y-4">
+          <Card className="p-5 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-semibold">Photos</h2>
+              <label>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                      if (e.target.files.length > 3) {
+                        toast({ title: "Max 3 photos", description: "You can upload up to 3 photos.", variant: "destructive" });
+                        return;
+                      }
+                      uploadMutation.mutate(e.target.files);
+                    }
+                  }}
+                  data-testid="input-upload-photos"
+                />
+                <Button size="sm" variant="outline" asChild>
+                  <span className="cursor-pointer">
+                    <Upload className="w-4 h-4 mr-1" /> Upload (max 3)
+                  </span>
+                </Button>
+              </label>
+            </div>
+            {client.photos && client.photos.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {client.photos.map((photo, i) => (
+                  <div key={i} className="aspect-square rounded-md overflow-hidden bg-muted">
+                    <img
+                      src={photo}
+                      alt={`Client photo ${i + 1}`}
+                      className="w-full h-full object-cover"
+                      data-testid={`img-photo-${i}`}
+                    />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <Image className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                <p className="text-sm text-muted-foreground">No photos yet. Upload up to 3 photos of the project.</p>
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
