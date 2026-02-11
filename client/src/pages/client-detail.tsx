@@ -137,7 +137,6 @@ export default function ClientDetail() {
     },
   });
 
-  const totalScore = Object.values(qualValues).reduce((s, v) => s + v, 0);
   const estimateTotal = estimateItems.reduce((s, i) => s + (Number(i.price) || 0), 0);
 
   if (clientLoading) {
@@ -171,9 +170,7 @@ export default function ClientDetail() {
           <div className="flex flex-wrap items-center gap-2 mt-1">
             {client.contractingType && <Badge variant="secondary">{client.contractingType}</Badge>}
             {qualification && (
-              <Badge variant={totalScore >= 77 ? "default" : "outline"}>
-                Score: {totalScore}/110
-              </Badge>
+              <Badge variant="default">Scored</Badge>
             )}
           </div>
         </div>
@@ -241,10 +238,6 @@ export default function ClientDetail() {
           <Card className="p-5 space-y-5">
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-semibold">Qualification Scores</h2>
-              <div className="text-right">
-                <p className="text-2xl font-bold text-primary" data-testid="text-total-score">{totalScore}</p>
-                <p className="text-xs text-muted-foreground">out of 110</p>
-              </div>
             </div>
             <div className="space-y-4">
               {qualKeys.map((key) => (

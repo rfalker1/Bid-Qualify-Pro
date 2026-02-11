@@ -13,12 +13,6 @@ import {
   ClipboardCheck,
 } from "lucide-react";
 
-function getScoreColor(score: number, max: number) {
-  const pct = score / max;
-  if (pct >= 0.7) return "text-green-600 dark:text-green-400";
-  if (pct >= 0.4) return "text-yellow-600 dark:text-yellow-400";
-  return "text-red-600 dark:text-red-400";
-}
 
 export default function Dashboard() {
   const { data: clients, isLoading: clientsLoading } = useQuery<Client[]>({
@@ -31,13 +25,6 @@ export default function Dashboard() {
 
   const totalClients = clients?.length ?? 0;
   const qualifiedClients = qualifications?.length ?? 0;
-  const avgScore =
-    qualifications && qualifications.length > 0
-      ? Math.round(
-          qualifications.reduce((s, q) => s + (q.totalScore ?? 0), 0) /
-            qualifications.length
-        )
-      : 0;
 
   const recentClients = clients?.slice(-5).reverse() ?? [];
 
@@ -85,12 +72,12 @@ export default function Dashboard() {
         <Card className="p-4">
           <div className="flex items-center justify-between gap-1">
             <div>
-              <p className="text-xs text-muted-foreground">Avg Score</p>
+              <p className="text-xs text-muted-foreground">Scored</p>
               {qualsLoading ? (
                 <Skeleton className="h-8 w-16 mt-1" />
               ) : (
-                <p className={`text-3xl font-bold ${avgScore > 0 ? getScoreColor(avgScore, 110) : ""}`} data-testid="text-avg-score">
-                  {avgScore > 0 ? `${avgScore}/110` : "--"}
+                <p className="text-3xl font-bold" data-testid="text-scored-count">
+                  {qualifiedClients}
                 </p>
               )}
             </div>
@@ -150,9 +137,7 @@ export default function Dashboard() {
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
                       {qual ? (
-                        <span className={`font-bold ${getScoreColor(qual.totalScore ?? 0, 110)}`} data-testid={`text-score-${client.id}`}>
-                          {qual.totalScore}/110
-                        </span>
+                        <Badge variant="default" data-testid={`text-score-${client.id}`}>Scored</Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">Not scored</span>
                       )}

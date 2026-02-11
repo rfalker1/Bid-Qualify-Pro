@@ -31,8 +31,8 @@ import { Send, CheckCircle, Upload } from "lucide-react";
 const publicFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   address: z.string().optional(),
-  email: z.string().email("Invalid email").optional().or(z.literal("")),
-  phone: z.string().optional(),
+  email: z.string().min(1, "Email is required").email("Invalid email"),
+  phone: z.string().min(1, "Phone number is required"),
   bidsReceived: z.coerce.number().min(0).optional(),
   completionDate: z.string().optional(),
   contractingType: z.string().optional(),
@@ -165,7 +165,7 @@ export default function PublicForm() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Email</FormLabel>
+                      <FormLabel>Email *</FormLabel>
                       <FormControl>
                         <Input type="email" placeholder="email@example.com" {...field} data-testid="input-public-email" />
                       </FormControl>
@@ -178,7 +178,7 @@ export default function PublicForm() {
                   name="phone"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone</FormLabel>
+                      <FormLabel>Phone *</FormLabel>
                       <FormControl>
                         <Input placeholder="(555) 123-4567" {...field} data-testid="input-public-phone" />
                       </FormControl>

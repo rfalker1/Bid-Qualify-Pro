@@ -9,12 +9,6 @@ import { useState } from "react";
 import type { Client, Qualification } from "@shared/schema";
 import { Users, UserPlus, Search, ArrowRight } from "lucide-react";
 
-function getScoreColor(score: number) {
-  const pct = score / 110;
-  if (pct >= 0.7) return "text-green-600 dark:text-green-400";
-  if (pct >= 0.4) return "text-yellow-600 dark:text-yellow-400";
-  return "text-red-600 dark:text-red-400";
-}
 
 export default function ClientsPage() {
   const [search, setSearch] = useState("");
@@ -115,9 +109,7 @@ export default function ClientsPage() {
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
                       {qual ? (
-                        <span className={`font-bold ${getScoreColor(qual.totalScore ?? 0)}`}>
-                          {qual.totalScore}/110
-                        </span>
+                        <Badge variant="default">Scored</Badge>
                       ) : (
                         <Badge variant="outline" className="text-xs">Unscored</Badge>
                       )}
