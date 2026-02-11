@@ -368,6 +368,10 @@ export default function InviteForm() {
                       onValueChange={([v]) => setQualValues((prev) => ({ ...prev, [key]: v }))}
                       data-testid={`slider-invite-${key}`}
                     />
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-muted-foreground">Below Average</span>
+                      <span className="text-xs text-muted-foreground">Perfect</span>
+                    </div>
                   </div>
                 ))}
               </div>
