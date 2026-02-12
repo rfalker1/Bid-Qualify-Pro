@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CONTRACTING_TYPES, PAYMENT_METHODS, QUALIFICATION_LABELS } from "@shared/schema";
 import logoPath from "@assets/Bidqualifypro_icon_1770833367281.png";
 import { Send, CheckCircle, Upload, User, ClipboardCheck, Image } from "lucide-react";
@@ -372,7 +373,18 @@ export default function InviteForm() {
                     ) : (
                       <>
                         <div className="flex items-center justify-between gap-2">
+                          {key === "quality" ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <label className="text-sm font-medium cursor-help underline decoration-dotted">{QUALIFICATION_LABELS[key]}</label>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs text-xs">
+                              The degree to which a product or service meets or exceeds customer expectations and conforms to specified requirements, making it fit for its intended purpose.
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
                           <label className="text-sm font-medium">{QUALIFICATION_LABELS[key]}</label>
+                        )}
                           <span className="text-sm font-bold tabular-nums w-6 text-right" data-testid={`text-invite-qual-${key}`}>
                             {qualValues[key] ?? 5}
                           </span>

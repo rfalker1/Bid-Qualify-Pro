@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
@@ -311,7 +312,18 @@ export default function ClientDetail() {
                   ) : (
                     <>
                       <div className="flex items-center justify-between gap-2">
-                        <label className="text-sm font-medium">{QUALIFICATION_LABELS[key]}</label>
+                        {key === "quality" ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <label className="text-sm font-medium cursor-help underline decoration-dotted">{QUALIFICATION_LABELS[key]}</label>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs text-xs">
+                              The degree to which a product or service meets or exceeds customer expectations and conforms to specified requirements, making it fit for its intended purpose.
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          <label className="text-sm font-medium">{QUALIFICATION_LABELS[key]}</label>
+                        )}
                         <span className="text-sm font-bold tabular-nums w-6 text-right" data-testid={`text-qual-${key}`}>
                           {qualValues[key] ?? 5}
                         </span>
