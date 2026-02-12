@@ -312,7 +312,7 @@ export default function ClientDetail() {
                   ) : (
                     <>
                       <div className="flex items-center justify-between gap-2">
-                        {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" || key === "price" ? (
+                        {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" || key === "price" || key === "warranty" ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <label className="text-sm font-medium cursor-help underline decoration-dotted">{QUALIFICATION_LABELS[key]}</label>
@@ -324,7 +324,9 @@ export default function ClientDetail() {
                                 ? "The rate at which an action, process, or task is finished, typically measured by the amount of time required to achieve a specific goal. It reflects the efficiency and timeliness of operations in various contexts, such as logistics, business, and daily tasks."
                                 : key === "bidResponseSpeed"
                                 ? "The duration it takes for a bidder to submit a bid in response after seeing the work in person."
-                                : "Fair market cost for services that are to be provided."}
+                                : key === "price"
+                                ? "Fair market cost for services that are to be provided."
+                                : "A legally binding promise or assurance from a company/contractor guaranteeing the quality, character, or performance of a product for a specific period."}
                             </TooltipContent>
                           </Tooltip>
                         ) : (
