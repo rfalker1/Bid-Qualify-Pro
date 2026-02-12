@@ -328,7 +328,7 @@ export default function ClientDetail() {
                       />
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs text-muted-foreground">{key === "price" ? "Important" : key === "completionSpeed" || key === "communication" || key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "bidResponseSpeed" ? "Not Important" : "Below Average"}</span>
-                        <span className="text-xs text-muted-foreground">{key === "price" ? "Not Important" : key === "completionSpeed" || key === "communication" ? "Very Important" : key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "bidResponseSpeed" ? "Important" : "Perfect"}</span>
+                        <span className="text-xs text-muted-foreground">{key === "price" ? "Not Important" : key === "communication" ? "Very Important" : key === "completionSpeed" ? "Important" : key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "bidResponseSpeed" ? "Important" : "Perfect"}</span>
                       </div>
                     </>
                   )}
