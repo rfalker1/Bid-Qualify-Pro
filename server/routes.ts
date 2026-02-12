@@ -7,6 +7,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import sgMail from "@sendgrid/mail";
+import QRCode from "qrcode";
 
 const uploadDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadDir)) {
@@ -265,6 +266,30 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ message: "Failed to delete link" });
+    }
+  });
+
+  app.get("/api/contractor/qrcode", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contractor = await getOrCreateContractor(userId);
+      let links = await storage.getLinksByContractor(contractor.id);
+      let link = links.find((l) => l.active);
+      if (!link) {
+        link = await storage.createLink(contractor.id);
+      }
+      const protocol = req.headers["x-forwarded-proto"] || "https";
+      const host = req.headers.host;
+      const publicUrl = `${protocol}://${host}/form/${link.token}`;
+      const qrDataUrl = await QRCode.toDataURL(publicUrl, {
+        width: 400,
+        margin: 2,
+        color: { dark: "#000000", light: "#ffffff" },
+      });
+      res.json({ qrDataUrl, publicUrl, token: link.token });
+    } catch (error) {
+      console.error("QR code error:", error);
+      res.status(500).json({ message: "Failed to generate QR code" });
     }
   });
 
