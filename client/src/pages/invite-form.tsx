@@ -352,7 +352,7 @@ export default function InviteForm() {
                 </p>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-6">
                 {qualKeys.map((key) => (
                   <div key={key} className="space-y-2">
                     {key === "noSmoking" ? (

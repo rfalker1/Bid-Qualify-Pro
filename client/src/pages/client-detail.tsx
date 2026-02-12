@@ -291,7 +291,7 @@ export default function ClientDetail() {
             <div className="flex items-center justify-between gap-4">
               <h2 className="font-semibold">Qualification Scores</h2>
             </div>
-            <div className="space-y-4">
+            <div className="space-y-6">
               {qualKeys.map((key) => (
                 <div key={key} className="space-y-2">
                   {key === "noSmoking" ? (
