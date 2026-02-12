@@ -413,8 +413,8 @@ export default function InviteForm() {
                           data-testid={`slider-invite-${key}`}
                         />
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs text-muted-foreground">{key === "price" ? "Bargain" : key === "completionSpeed" || key === "communication" || key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "bidResponseSpeed" || key === "warranty" ? "Not Important" : "Below Average"}</span>
-                          <span className="text-xs text-muted-foreground">{key === "price" ? "Above Market Price" : key === "communication" ? "Very Important" : key === "completionSpeed" || key === "warranty" ? "Important" : key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "bidResponseSpeed" ? "Important" : "Perfect"}</span>
+                          <span className="text-xs text-muted-foreground">{key === "price" ? "Bargain" : key === "politicalAffiliation" ? "Not Triggered" : key === "completionSpeed" || key === "communication" || key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "bidResponseSpeed" || key === "warranty" ? "Not Important" : "Below Average"}</span>
+                          <span className="text-xs text-muted-foreground">{key === "price" ? "Above Market Price" : key === "politicalAffiliation" ? "Triggered" : key === "communication" ? "Very Important" : key === "completionSpeed" || key === "warranty" ? "Important" : key === "bidderOnJobsite" || key === "abilityToMonitor" || key === "bidResponseSpeed" ? "Important" : "Perfect"}</span>
                         </div>
                       </>
                     )}
