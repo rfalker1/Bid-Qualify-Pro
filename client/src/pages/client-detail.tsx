@@ -297,7 +297,7 @@ export default function ClientDetail() {
                 <div key={key} className="space-y-2">
                   {key === "noSmoking" ? (
                     <div className="flex items-center justify-between gap-4 py-2">
-                      <label className="text-sm font-medium">Smoking or No Smoking</label>
+                      <label className="text-sm font-medium">Smoking Preference</label>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground">{(qualValues[key] ?? 1) >= 6 ? "No Smoking" : "Smoking"}</span>
                         <Switch
