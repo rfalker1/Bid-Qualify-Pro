@@ -20,9 +20,6 @@ import {
   Send,
   Clock,
   CheckCircle,
-  QrCode,
-  Download,
-  Copy,
 } from "lucide-react";
 
 
@@ -40,10 +37,6 @@ export default function Dashboard() {
 
   const { data: invites } = useQuery<ClientInvite[]>({
     queryKey: ["/api/invites"],
-  });
-
-  const { data: qrData, isLoading: qrLoading } = useQuery<{ qrDataUrl: string; publicUrl: string; token: string }>({
-    queryKey: ["/api/contractor/qrcode"],
   });
 
   const sendInviteMutation = useMutation({
@@ -177,64 +170,6 @@ export default function Dashboard() {
             ))}
           </div>
         )}
-      </Card>
-
-      <Card className="p-5 space-y-4" data-testid="card-qr-code">
-        <div className="flex items-center gap-2">
-          <QrCode className="w-5 h-5 text-primary" />
-          <h2 className="font-semibold">Your QR Code</h2>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Share this QR code on your website, business cards, or printed materials. When scanned, clients can submit their project details directly to you.
-        </p>
-        {qrLoading ? (
-          <div className="flex justify-center py-4">
-            <Skeleton className="h-48 w-48" />
-          </div>
-        ) : qrData ? (
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="bg-white p-3 rounded-md border">
-              <img
-                src={qrData.qrDataUrl}
-                alt="Your unique QR code"
-                className="w-48 h-48"
-                data-testid="img-qr-code"
-              />
-            </div>
-            <div className="flex flex-col gap-3 flex-1 min-w-0">
-              <div>
-                <p className="text-xs text-muted-foreground mb-1">Public intake form link</p>
-                <p className="text-sm font-mono truncate" data-testid="text-public-url">{qrData.publicUrl}</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="button-copy-link"
-                  onClick={() => {
-                    navigator.clipboard.writeText(qrData.publicUrl);
-                    toast({ title: "Link copied", description: "Public form link copied to clipboard." });
-                  }}
-                >
-                  <Copy className="w-4 h-4 mr-2" /> Copy Link
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="button-download-qr"
-                  onClick={() => {
-                    const a = document.createElement("a");
-                    a.href = qrData.qrDataUrl;
-                    a.download = "bidqualifypro-qrcode.png";
-                    a.click();
-                  }}
-                >
-                  <Download className="w-4 h-4 mr-2" /> Download QR
-                </Button>
-              </div>
-            </div>
-          </div>
-        ) : null}
       </Card>
 
       <div className="flex items-center justify-between gap-4">

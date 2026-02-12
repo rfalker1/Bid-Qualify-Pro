@@ -22,12 +22,14 @@ import {
   Settings,
   Link2,
   LogOut,
+  QrCode,
 } from "lucide-react";
 
 const menuItems = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Clients", url: "/clients", icon: Users },
   { title: "Add Client", url: "/clients/new", icon: UserPlus },
+  { title: "QR Code", url: "/qr-code", icon: QrCode },
   { title: "Public Links", url: "/links", icon: Link2 },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
