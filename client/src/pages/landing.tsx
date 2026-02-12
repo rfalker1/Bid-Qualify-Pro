@@ -44,7 +44,9 @@ export default function Landing() {
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight tracking-tight font-serif">
               Qualify Every Bid.{" "}
               <span className="text-primary">Win Smarter.</span>{" "}
-              Save Time, Save Money.
+              Save Time.
+              <br />
+              <span className="text-primary">Save Money.</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-lg leading-relaxed">
               Stop wasting time on bad-fit clients. BidQualify Pro helps contractors
