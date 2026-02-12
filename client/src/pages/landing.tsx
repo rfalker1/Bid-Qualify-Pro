@@ -117,11 +117,6 @@ export default function Landing() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               {
-                icon: ClipboardCheck,
-                title: "Smart Scoring",
-                desc: "Rate potential clients across 11 criteria from quality to communication. Instantly see if a job is worth pursuing.",
-              },
-              {
                 icon: Users,
                 title: "Client Intake Forms",
                 desc: "Collect client info, project details, photos, and payment preferences through shareable forms or manual entry.",
