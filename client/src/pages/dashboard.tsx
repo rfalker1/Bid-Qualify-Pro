@@ -206,7 +206,16 @@ export default function Dashboard() {
             const qual = qualMap.get(client.id);
             return (
               <Link key={client.id} href={`/clients/${client.id}`}>
-                <Card className="p-4 hover-elevate cursor-pointer" data-testid={`card-client-${client.id}`}>
+                <Card
+                  className={`p-4 hover-elevate cursor-pointer ${
+                    client.bidStage === "bid_accepted"
+                      ? "border-green-500 dark:border-green-400 bg-green-50 dark:bg-green-950/30"
+                      : client.bidStage === "bid_denied" || client.bidStage === "bid_rejected"
+                      ? "border-red-500 dark:border-red-400 bg-red-50 dark:bg-red-950/30"
+                      : ""
+                  }`}
+                  data-testid={`card-client-${client.id}`}
+                >
                   <div className="flex items-center justify-between gap-4 flex-wrap">
                     <div className="flex-1 min-w-0">
                       <p className="font-medium truncate" data-testid={`text-client-name-${client.id}`}>{client.name}</p>
