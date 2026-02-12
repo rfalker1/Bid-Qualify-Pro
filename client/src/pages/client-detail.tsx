@@ -330,7 +330,6 @@ export default function ClientDetail() {
                         <span className="text-xs text-muted-foreground">{key === "price" ? "Important" : key === "completionSpeed" || key === "communication" || key === "bidderOnJobsite" || key === "abilityToMonitor" ? "Not Important" : "Below Average"}</span>
                         <span className="text-xs text-muted-foreground">{key === "price" ? "Not Important" : key === "completionSpeed" || key === "communication" ? "Very Important" : key === "bidderOnJobsite" || key === "abilityToMonitor" ? "Important" : "Perfect"}</span>
                       </div>
-                      <ScoreBar value={qualValues[key] ?? 5} />
                     </>
                   )}
                 </div>
