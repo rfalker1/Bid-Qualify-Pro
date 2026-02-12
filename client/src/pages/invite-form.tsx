@@ -373,7 +373,7 @@ export default function InviteForm() {
                     ) : (
                       <>
                         <div className="flex items-center justify-between gap-2">
-                          {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" ? (
+                          {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" || key === "price" ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <label className="text-sm font-medium cursor-help underline decoration-dotted">{QUALIFICATION_LABELS[key]}</label>
@@ -383,7 +383,9 @@ export default function InviteForm() {
                                 ? "The degree to which a product or service meets or exceeds customer expectations and conforms to specified requirements, making it fit for its intended purpose."
                                 : key === "completionSpeed"
                                 ? "The rate at which an action, process, or task is finished, typically measured by the amount of time required to achieve a specific goal. It reflects the efficiency and timeliness of operations in various contexts, such as logistics, business, and daily tasks."
-                                : "The duration it takes for a bidder to submit a bid in response after seeing the work in person."}
+                                : key === "bidResponseSpeed"
+                                ? "The duration it takes for a bidder to submit a bid in response after seeing the work in person."
+                                : "Fair market cost for services that are to be provided."}
                             </TooltipContent>
                           </Tooltip>
                         ) : (
