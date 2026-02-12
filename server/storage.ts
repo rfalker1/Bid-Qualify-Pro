@@ -21,6 +21,7 @@ export interface IStorage {
   getClient(id: string): Promise<Client | undefined>;
   createClient(data: InsertClient): Promise<Client>;
   updateClientPhotos(id: string, photos: string[]): Promise<Client>;
+  updateClientBidStage(id: string, bidStage: string, scheduledBidDate?: string, scheduledBidTime?: string): Promise<Client>;
   deleteClient(id: string): Promise<void>;
 
   getQualificationByClient(clientId: string): Promise<Qualification | undefined>;
@@ -73,6 +74,14 @@ export class DatabaseStorage implements IStorage {
 
   async updateClientPhotos(id: string, photos: string[]): Promise<Client> {
     const [c] = await db.update(clients).set({ photos }).where(eq(clients.id, id)).returning();
+    return c;
+  }
+
+  async updateClientBidStage(id: string, bidStage: string, scheduledBidDate?: string, scheduledBidTime?: string): Promise<Client> {
+    const updateData: any = { bidStage };
+    if (scheduledBidDate !== undefined) updateData.scheduledBidDate = scheduledBidDate;
+    if (scheduledBidTime !== undefined) updateData.scheduledBidTime = scheduledBidTime;
+    const [c] = await db.update(clients).set(updateData).where(eq(clients.id, id)).returning();
     return c;
   }
 

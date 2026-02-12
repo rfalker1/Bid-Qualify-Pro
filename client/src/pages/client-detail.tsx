@@ -24,7 +24,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import type { Client, Qualification, JobEstimate, EstimateItem } from "@shared/schema";
-import { QUALIFICATION_LABELS } from "@shared/schema";
+import { QUALIFICATION_LABELS, BID_STAGE_LABELS } from "@shared/schema";
 import {
   ArrowLeft,
   Save,
@@ -37,6 +37,15 @@ import {
   DollarSign,
   Image,
   Upload,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  ClipboardCheck,
+  FileText,
+  ThumbsUp,
+  ThumbsDown,
+  Edit3,
+  ChevronRight,
 } from "lucide-react";
 
 const qualKeys = Object.keys(QUALIFICATION_LABELS) as Array<keyof typeof QUALIFICATION_LABELS>;
@@ -59,6 +68,9 @@ export default function ClientDetail() {
   const clientId = params?.id;
   const { toast } = useToast();
   const [tab, setTab] = useState("info");
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [bidDate, setBidDate] = useState("");
+  const [bidTime, setBidTime] = useState("");
 
   const { data: client, isLoading: clientLoading } = useQuery<Client>({
     queryKey: ["/api/clients", clientId],
@@ -165,6 +177,24 @@ export default function ClientDetail() {
     },
   });
 
+  const bidStageMutation = useMutation({
+    mutationFn: async (data: { bidStage: string; scheduledBidDate?: string; scheduledBidTime?: string }) => {
+      const res = await apiRequest("PATCH", `/api/clients/${clientId}/bid-stage`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients", clientId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setShowSchedule(false);
+      setBidDate("");
+      setBidTime("");
+      toast({ title: "Bid stage updated" });
+    },
+    onError: (e: Error) => {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    },
+  });
+
   const estimateTotal = estimateItems.reduce((s, i) => s + (Number(i.price) || 0), 0);
 
   if (clientLoading) {
@@ -200,6 +230,16 @@ export default function ClientDetail() {
             {qualification && (
               <Badge variant="default">Scored</Badge>
             )}
+            <Badge
+              variant={
+                client.bidStage === "bid_accepted" ? "default" :
+                client.bidStage === "bid_denied" || client.bidStage === "bid_rejected" ? "destructive" :
+                "secondary"
+              }
+              data-testid="badge-bid-stage"
+            >
+              {BID_STAGE_LABELS[client.bidStage || "qualifying"] || "Qualifying"}
+            </Badge>
           </div>
         </div>
         <AlertDialog>
@@ -228,6 +268,235 @@ export default function ClientDetail() {
           </AlertDialogContent>
         </AlertDialog>
       </div>
+
+      <Card className="p-5 space-y-4">
+        <h2 className="font-semibold" data-testid="text-bid-pipeline-title">Bid Pipeline</h2>
+
+        <div className="flex items-center gap-1 flex-wrap" data-testid="bid-stage-tracker">
+          {[
+            { stage: "qualifying", icon: ClipboardCheck, label: "Qualifying" },
+            { stage: "bid_scheduled", icon: Clock, label: "Bid Scheduled" },
+            { stage: "site_visit_completed", icon: CheckCircle2, label: "Site Visit Done" },
+            { stage: "bid_completed", icon: FileText, label: "Bid Completed" },
+            { stage: "bid_accepted", icon: ThumbsUp, label: "Bid Accepted" },
+          ].map((step, idx, arr) => {
+            const stageOrder = ["qualifying", "bid_scheduled", "site_visit_completed", "bid_completed", "bid_accepted"];
+            const currentIdx = stageOrder.indexOf(client.bidStage || "qualifying");
+            const stepIdx = stageOrder.indexOf(step.stage);
+            const isActive = client.bidStage === step.stage;
+            const isDone = stepIdx < currentIdx && client.bidStage !== "bid_denied" && client.bidStage !== "bid_rejected" && client.bidStage !== "bid_needs_edit";
+            const isDenied = client.bidStage === "bid_denied";
+            const isRejected = client.bidStage === "bid_rejected";
+            const needsEdit = client.bidStage === "bid_needs_edit";
+
+            return (
+              <div key={step.stage} className="flex items-center gap-1">
+                <div
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    isActive
+                      ? "bg-primary text-primary-foreground"
+                      : isDone
+                      ? "bg-primary/20 text-primary"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                  data-testid={`bid-stage-${step.stage}`}
+                >
+                  <step.icon className="w-3.5 h-3.5" />
+                  {step.label}
+                </div>
+                {idx < arr.length - 1 && (
+                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {(client.bidStage === "bid_denied") && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-destructive/10 text-destructive text-sm" data-testid="bid-stage-denied-banner">
+            <XCircle className="w-4 h-4 flex-shrink-0" />
+            <span>Bid request was denied. A notification email was sent to the client.</span>
+          </div>
+        )}
+
+        {(client.bidStage === "bid_rejected") && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-destructive/10 text-destructive text-sm" data-testid="bid-stage-rejected-banner">
+            <ThumbsDown className="w-4 h-4 flex-shrink-0" />
+            <span>The client has rejected the bid.</span>
+          </div>
+        )}
+
+        {(client.bidStage === "bid_needs_edit") && (
+          <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 text-sm" data-testid="bid-stage-needs-edit-banner">
+            <Edit3 className="w-4 h-4 flex-shrink-0" />
+            <span>The bid needs to be edited and resent to the client.</span>
+          </div>
+        )}
+
+        {client.scheduledBidDate && client.bidStage === "bid_scheduled" && (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="bid-scheduled-info">
+            <Calendar className="w-4 h-4" />
+            <span>Scheduled: {client.scheduledBidDate}{client.scheduledBidTime ? ` at ${client.scheduledBidTime}` : ""}</span>
+          </div>
+        )}
+
+        {showSchedule && (
+          <div className="space-y-3 p-3 rounded-md border" data-testid="schedule-bid-form">
+            <p className="text-sm font-medium">Schedule Bid Visit</p>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground">Date</label>
+                <Input
+                  type="date"
+                  value={bidDate}
+                  onChange={(e) => setBidDate(e.target.value)}
+                  data-testid="input-bid-date"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Time</label>
+                <Input
+                  type="time"
+                  value={bidTime}
+                  onChange={(e) => setBidTime(e.target.value)}
+                  data-testid="input-bid-time"
+                />
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (!bidDate) {
+                    toast({ title: "Date required", description: "Please select a date for the bid visit.", variant: "destructive" });
+                    return;
+                  }
+                  bidStageMutation.mutate({ bidStage: "bid_scheduled", scheduledBidDate: bidDate, scheduledBidTime: bidTime });
+                }}
+                disabled={bidStageMutation.isPending}
+                data-testid="button-confirm-schedule"
+              >
+                {bidStageMutation.isPending ? "Scheduling..." : "Schedule Bid"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setShowSchedule(false)} data-testid="button-cancel-schedule">
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          {client.bidStage === "qualifying" && (
+            <>
+              <Button
+                size="sm"
+                onClick={() => setShowSchedule(true)}
+                disabled={showSchedule}
+                data-testid="button-schedule-bid"
+              >
+                <Clock className="w-4 h-4 mr-1" />
+                Schedule Bid
+              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button size="sm" variant="destructive" data-testid="button-deny-bid">
+                    <XCircle className="w-4 h-4 mr-1" />
+                    Deny Bid Request
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Deny Bid Request</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to deny this bid request for <strong>{client.name}</strong>? An email will be sent to the client informing them that you have decided not to pursue this opportunity.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel data-testid="button-cancel-deny">Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => bidStageMutation.mutate({ bidStage: "bid_denied" })}
+                      className="bg-destructive text-destructive-foreground"
+                      data-testid="button-confirm-deny"
+                    >
+                      {bidStageMutation.isPending ? "Denying..." : "Deny & Send Email"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
+          )}
+
+          {client.bidStage === "bid_scheduled" && (
+            <Button
+              size="sm"
+              onClick={() => bidStageMutation.mutate({ bidStage: "site_visit_completed" })}
+              disabled={bidStageMutation.isPending}
+              data-testid="button-complete-site-visit"
+            >
+              <CheckCircle2 className="w-4 h-4 mr-1" />
+              {bidStageMutation.isPending ? "Updating..." : "Mark Site Visit Completed"}
+            </Button>
+          )}
+
+          {client.bidStage === "site_visit_completed" && (
+            <Button
+              size="sm"
+              onClick={() => bidStageMutation.mutate({ bidStage: "bid_completed" })}
+              disabled={bidStageMutation.isPending}
+              data-testid="button-complete-bid"
+            >
+              <FileText className="w-4 h-4 mr-1" />
+              {bidStageMutation.isPending ? "Updating..." : "Mark Bid Completed"}
+            </Button>
+          )}
+
+          {client.bidStage === "bid_completed" && (
+            <>
+              <Button
+                size="sm"
+                onClick={() => bidStageMutation.mutate({ bidStage: "bid_accepted" })}
+                disabled={bidStageMutation.isPending}
+                data-testid="button-accept-bid"
+              >
+                <ThumbsUp className="w-4 h-4 mr-1" />
+                Bid Accepted
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => bidStageMutation.mutate({ bidStage: "bid_rejected" })}
+                disabled={bidStageMutation.isPending}
+                data-testid="button-reject-bid"
+              >
+                <ThumbsDown className="w-4 h-4 mr-1" />
+                Bid Denied
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => bidStageMutation.mutate({ bidStage: "bid_needs_edit" })}
+                disabled={bidStageMutation.isPending}
+                data-testid="button-needs-edit"
+              >
+                <Edit3 className="w-4 h-4 mr-1" />
+                Needs Edit
+              </Button>
+            </>
+          )}
+
+          {client.bidStage === "bid_needs_edit" && (
+            <Button
+              size="sm"
+              onClick={() => bidStageMutation.mutate({ bidStage: "bid_completed" })}
+              disabled={bidStageMutation.isPending}
+              data-testid="button-resend-bid"
+            >
+              <FileText className="w-4 h-4 mr-1" />
+              {bidStageMutation.isPending ? "Updating..." : "Mark Bid Resent"}
+            </Button>
+          )}
+        </div>
+      </Card>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="grid grid-cols-4 w-full">

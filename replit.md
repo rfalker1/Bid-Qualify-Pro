@@ -15,6 +15,10 @@ BidQualify Pro is a contractor lead qualification tool. Contractors use it to sc
 - Dashboard with client pipeline overview
 - Client management (CRUD with contact info, contracting type, payment prefs)
 - 11-point qualification scoring system (sliders 1-10)
+- Bid Pipeline: Multi-stage tracking (Qualifying → Bid Scheduled → Site Visit Completed → Bid Completed → Bid Accepted/Rejected/Needs Edit)
+  - Schedule bid visits with date/time
+  - Deny bids with automatic client email notification
+  - Track bid lifecycle through completion and acceptance
 - Job estimate builder (line items with description/price)
 - Public intake forms via shareable links
 - Photo uploads (up to 3 per client)
@@ -23,7 +27,7 @@ BidQualify Pro is a contractor lead qualification tool. Contractors use it to sc
 ## Data Model
 - **users** / **sessions**: Auth tables (Replit Auth)
 - **contractors**: Linked to users, has plan and business name
-- **clients**: Client leads with contact info, project details
+- **clients**: Client leads with contact info, project details, bid stage tracking (bidStage, scheduledBidDate, scheduledBidTime)
 - **qualifications**: 11 scoring criteria per client
 - **job_estimates**: Line item estimates per client (JSON items array)
 - **public_links**: Shareable tokens for client intake forms

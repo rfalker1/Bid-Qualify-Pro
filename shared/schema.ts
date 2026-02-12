@@ -34,8 +34,33 @@ export const clients = pgTable("clients", {
   preferredPayment: varchar("preferred_payment", { length: 30 }),
   photos: text("photos").array(),
   notes: text("notes"),
+  bidStage: varchar("bid_stage", { length: 30 }).notNull().default("qualifying"),
+  scheduledBidDate: text("scheduled_bid_date"),
+  scheduledBidTime: text("scheduled_bid_time"),
   createdAt: timestamp("created_at").defaultNow(),
 });
+
+export const BID_STAGES = [
+  "qualifying",
+  "bid_scheduled",
+  "bid_denied",
+  "site_visit_completed",
+  "bid_completed",
+  "bid_accepted",
+  "bid_rejected",
+  "bid_needs_edit",
+] as const;
+
+export const BID_STAGE_LABELS: Record<string, string> = {
+  qualifying: "Qualifying",
+  bid_scheduled: "Bid Scheduled",
+  bid_denied: "Bid Denied",
+  site_visit_completed: "Site Visit Completed",
+  bid_completed: "Bid Completed",
+  bid_accepted: "Bid Accepted",
+  bid_rejected: "Bid Rejected",
+  bid_needs_edit: "Bid Needs Edit",
+};
 
 export const qualifications = pgTable("qualifications", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

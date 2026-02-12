@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
-import { insertClientSchema, insertQualificationSchema, QUALIFICATION_LABELS } from "@shared/schema";
+import { insertClientSchema, insertQualificationSchema, QUALIFICATION_LABELS, BID_STAGES } from "@shared/schema";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -290,6 +290,61 @@ export async function registerRoutes(
       res.json(client);
     } catch (error) {
       res.status(500).json({ message: "Failed to submit" });
+    }
+  });
+
+  app.patch("/api/clients/:id/bid-stage", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contractor = await getOrCreateContractor(userId);
+      const client = await storage.getClient(req.params.id);
+      if (!client || client.contractorId !== contractor.id) {
+        return res.status(404).json({ message: "Client not found" });
+      }
+
+      const { bidStage, scheduledBidDate, scheduledBidTime } = req.body;
+      if (!bidStage || !BID_STAGES.includes(bidStage)) {
+        return res.status(400).json({ message: "Invalid bid stage" });
+      }
+
+      const updated = await storage.updateClientBidStage(
+        req.params.id,
+        bidStage,
+        scheduledBidDate,
+        scheduledBidTime
+      );
+
+      let emailSent = false;
+      if (bidStage === "bid_denied" && client.email && process.env.SENDGRID_API_KEY) {
+        try {
+          sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+          const businessName = contractor.businessName || "The contractor";
+          await sgMail.send({
+            to: client.email,
+            from: process.env.SENDGRID_FROM_EMAIL || "noreply@bidqualifypro.com",
+            subject: `Update on your project inquiry`,
+            html: `
+              <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+                <h2 style="color: #F59E0B;">BidQualify Pro</h2>
+                <p>Hello ${client.name},</p>
+                <p>Thank you for your interest in working with <strong>${businessName}</strong>. After careful consideration, we have decided not to pursue this opportunity at this time.</p>
+                <p>We appreciate you reaching out and wish you the best with your project.</p>
+                <p>Best regards,<br/>${businessName}</p>
+                <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;" />
+                <p style="color: #999; font-size: 12px;">This message was sent via BidQualify Pro.</p>
+              </div>
+            `,
+          });
+          emailSent = true;
+        } catch (emailError) {
+          console.error("Failed to send denial email:", emailError);
+        }
+      }
+
+      res.json({ ...updated, emailSent });
+    } catch (error) {
+      console.error("Bid stage update error:", error);
+      res.status(500).json({ message: "Failed to update bid stage" });
     }
   });
 

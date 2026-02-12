@@ -9,6 +9,7 @@ import { Link } from "wouter";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import type { Client, Qualification, ClientInvite } from "@shared/schema";
+import { BID_STAGE_LABELS } from "@shared/schema";
 import {
   Users,
   UserPlus,
@@ -219,6 +220,17 @@ export default function Dashboard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3 flex-shrink-0">
+                      <Badge
+                        variant={
+                          client.bidStage === "bid_accepted" ? "default" :
+                          client.bidStage === "bid_denied" || client.bidStage === "bid_rejected" ? "destructive" :
+                          "secondary"
+                        }
+                        className="text-xs"
+                        data-testid={`badge-bid-stage-${client.id}`}
+                      >
+                        {BID_STAGE_LABELS[client.bidStage || "qualifying"] || "Qualifying"}
+                      </Badge>
                       {qual ? (
                         <Badge variant="default" data-testid={`text-score-${client.id}`}>Scored</Badge>
                       ) : (
