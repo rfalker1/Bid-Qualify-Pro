@@ -380,7 +380,7 @@ export default function InviteForm() {
                     ) : (
                       <>
                         <div className="flex items-center justify-between gap-2">
-                          {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" || key === "price" || key === "warranty" || key === "politicalAffiliation" ? (
+                          {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" || key === "price" || key === "warranty" || key === "politicalAffiliation" || key === "communication" ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <label className="text-sm font-medium cursor-help underline decoration-dotted">{QUALIFICATION_LABELS[key]}</label>
@@ -396,7 +396,9 @@ export default function InviteForm() {
                                 ? "Fair market cost for services that are to be provided."
                                 : key === "warranty"
                                 ? "A legally binding promise or assurance from a company/contractor guaranteeing the quality, character, or performance of a product for a specific period."
-                                : "The act of wearing clothing/accessories pertaining to political parties or talking about politics on jobsite/while providing service."}
+                                : key === "politicalAffiliation"
+                                ? "The act of wearing clothing/accessories pertaining to political parties or talking about politics on jobsite/while providing service."
+                                : "Importance of ease of communication with contractor on jobsite and outside of jobsite."}
                             </TooltipContent>
                           </Tooltip>
                         ) : (
