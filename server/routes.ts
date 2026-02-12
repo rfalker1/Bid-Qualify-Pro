@@ -388,6 +388,32 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/clients/archived/list", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contractor = await getOrCreateContractor(userId);
+      const archivedClients = await storage.getArchivedClientsByContractor(contractor.id);
+      res.json(archivedClients);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to get archived clients" });
+    }
+  });
+
+  app.patch("/api/clients/:id/unarchive", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const contractor = await getOrCreateContractor(userId);
+      const client = await storage.getClient(req.params.id);
+      if (!client || client.contractorId !== contractor.id) {
+        return res.status(404).json({ message: "Client not found" });
+      }
+      const updated = await storage.unarchiveClient(req.params.id);
+      res.json(updated);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to unarchive client" });
+    }
+  });
+
   app.get("/api/invites", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

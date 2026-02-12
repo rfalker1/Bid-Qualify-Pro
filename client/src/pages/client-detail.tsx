@@ -279,8 +279,9 @@ export default function ClientDetail() {
             { stage: "site_visit_completed", icon: CheckCircle2, label: "Site Visit Done" },
             { stage: "bid_completed", icon: FileText, label: "Bid Completed" },
             { stage: "bid_accepted", icon: ThumbsUp, label: "Bid Accepted" },
+            { stage: "job_completed", icon: CheckCircle2, label: "Job Completed" },
           ].map((step, idx, arr) => {
-            const stageOrder = ["qualifying", "bid_scheduled", "site_visit_completed", "bid_completed", "bid_accepted"];
+            const stageOrder = ["qualifying", "bid_scheduled", "site_visit_completed", "bid_completed", "bid_accepted", "job_completed"];
             const currentIdx = stageOrder.indexOf(client.bidStage || "qualifying");
             const stepIdx = stageOrder.indexOf(step.stage);
             const isActive = client.bidStage === step.stage;
@@ -484,6 +485,38 @@ export default function ClientDetail() {
             </>
           )}
 
+          {client.bidStage === "bid_accepted" && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  size="sm"
+                  disabled={bidStageMutation.isPending}
+                  data-testid="button-job-completed"
+                >
+                  <CheckCircle2 className="w-4 h-4 mr-1" />
+                  Mark Job Completed
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Complete Job</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Mark this job as completed for <strong>{client.name}</strong>? The client will be automatically moved to your archived list.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel data-testid="button-cancel-job-complete">Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => bidStageMutation.mutate({ bidStage: "job_completed" })}
+                    data-testid="button-confirm-job-complete"
+                  >
+                    {bidStageMutation.isPending ? "Completing..." : "Complete & Archive"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+
           {client.bidStage === "bid_needs_edit" && (
             <Button
               size="sm"
@@ -494,6 +527,13 @@ export default function ClientDetail() {
               <FileText className="w-4 h-4 mr-1" />
               {bidStageMutation.isPending ? "Updating..." : "Mark Bid Resent"}
             </Button>
+          )}
+
+          {client.bidStage === "job_completed" && (
+            <div className="flex items-center gap-2 px-3 py-2 rounded-md bg-green-500/10 text-green-700 dark:text-green-400 text-sm" data-testid="bid-stage-job-completed-banner">
+              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+              <span>Job completed. This client has been archived.</span>
+            </div>
           )}
         </div>
       </Card>

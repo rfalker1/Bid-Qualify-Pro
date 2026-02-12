@@ -17,6 +17,7 @@ import ClientDetail from "@/pages/client-detail";
 import LinksPage from "@/pages/links";
 import SettingsPage from "@/pages/settings";
 import QRCodePage from "@/pages/qr-code";
+import ArchivedClientsPage from "@/pages/archived-clients";
 import PublicForm from "@/pages/public-form";
 import InviteForm from "@/pages/invite-form";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +30,7 @@ function AuthenticatedRouter() {
       <Route path="/clients/new" component={ClientForm} />
       <Route path="/clients/:id" component={ClientDetail} />
       <Route path="/qr-code" component={QRCodePage} />
+      <Route path="/archived" component={ArchivedClientsPage} />
       <Route path="/links" component={LinksPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route component={NotFound} />

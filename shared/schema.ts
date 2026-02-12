@@ -37,6 +37,7 @@ export const clients = pgTable("clients", {
   bidStage: varchar("bid_stage", { length: 30 }).notNull().default("qualifying"),
   scheduledBidDate: text("scheduled_bid_date"),
   scheduledBidTime: text("scheduled_bid_time"),
+  archived: boolean("archived").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -49,6 +50,7 @@ export const BID_STAGES = [
   "bid_accepted",
   "bid_rejected",
   "bid_needs_edit",
+  "job_completed",
 ] as const;
 
 export const BID_STAGE_LABELS: Record<string, string> = {
@@ -60,6 +62,7 @@ export const BID_STAGE_LABELS: Record<string, string> = {
   bid_accepted: "Bid Accepted",
   bid_rejected: "Bid Rejected",
   bid_needs_edit: "Bid Needs Edit",
+  job_completed: "Job Completed",
 };
 
 export const qualifications = pgTable("qualifications", {

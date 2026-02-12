@@ -17,11 +17,14 @@ export interface IStorage {
   createContractor(data: InsertContractor): Promise<Contractor>;
   updateContractor(id: string, data: Partial<InsertContractor>): Promise<Contractor>;
 
-  getClientsByContractor(contractorId: string): Promise<Client[]>;
+  getClientsByContractor(contractorId: string, includeArchived?: boolean): Promise<Client[]>;
+  getArchivedClientsByContractor(contractorId: string): Promise<Client[]>;
   getClient(id: string): Promise<Client | undefined>;
   createClient(data: InsertClient): Promise<Client>;
   updateClientPhotos(id: string, photos: string[]): Promise<Client>;
   updateClientBidStage(id: string, bidStage: string, scheduledBidDate?: string, scheduledBidTime?: string): Promise<Client>;
+  archiveClient(id: string): Promise<Client>;
+  unarchiveClient(id: string): Promise<Client>;
   deleteClient(id: string): Promise<void>;
 
   getQualificationByClient(clientId: string): Promise<Qualification | undefined>;
@@ -58,8 +61,15 @@ export class DatabaseStorage implements IStorage {
     return c;
   }
 
-  async getClientsByContractor(contractorId: string): Promise<Client[]> {
-    return db.select().from(clients).where(eq(clients.contractorId, contractorId)).orderBy(desc(clients.createdAt));
+  async getClientsByContractor(contractorId: string, includeArchived = false): Promise<Client[]> {
+    if (includeArchived) {
+      return db.select().from(clients).where(eq(clients.contractorId, contractorId)).orderBy(desc(clients.createdAt));
+    }
+    return db.select().from(clients).where(and(eq(clients.contractorId, contractorId), eq(clients.archived, false))).orderBy(desc(clients.createdAt));
+  }
+
+  async getArchivedClientsByContractor(contractorId: string): Promise<Client[]> {
+    return db.select().from(clients).where(and(eq(clients.contractorId, contractorId), eq(clients.archived, true))).orderBy(desc(clients.createdAt));
   }
 
   async getClient(id: string): Promise<Client | undefined> {
@@ -81,7 +91,18 @@ export class DatabaseStorage implements IStorage {
     const updateData: any = { bidStage };
     if (scheduledBidDate !== undefined) updateData.scheduledBidDate = scheduledBidDate;
     if (scheduledBidTime !== undefined) updateData.scheduledBidTime = scheduledBidTime;
+    if (bidStage === "job_completed") updateData.archived = true;
     const [c] = await db.update(clients).set(updateData).where(eq(clients.id, id)).returning();
+    return c;
+  }
+
+  async archiveClient(id: string): Promise<Client> {
+    const [c] = await db.update(clients).set({ archived: true }).where(eq(clients.id, id)).returning();
+    return c;
+  }
+
+  async unarchiveClient(id: string): Promise<Client> {
+    const [c] = await db.update(clients).set({ archived: false, bidStage: "qualifying" }).where(eq(clients.id, id)).returning();
     return c;
   }
 

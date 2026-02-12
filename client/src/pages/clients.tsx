@@ -107,7 +107,7 @@ export default function ClientsPage() {
               <Card
                 key={client.id}
                 className={`p-4 ${
-                  client.bidStage === "bid_accepted"
+                  client.bidStage === "bid_accepted" || client.bidStage === "job_completed"
                     ? "border-green-500 dark:border-green-400 bg-green-50 dark:bg-green-950/30"
                     : client.bidStage === "bid_denied" || client.bidStage === "bid_rejected"
                     ? "border-red-500 dark:border-red-400 bg-red-50 dark:bg-red-950/30"
@@ -135,7 +135,7 @@ export default function ClientsPage() {
                   <div className="flex items-center gap-3 flex-shrink-0">
                     <Badge
                       variant={
-                        client.bidStage === "bid_accepted" ? "default" :
+                        client.bidStage === "bid_accepted" || client.bidStage === "job_completed" ? "default" :
                         client.bidStage === "bid_denied" || client.bidStage === "bid_rejected" ? "destructive" :
                         "secondary"
                       }
