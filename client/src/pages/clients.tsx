@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -6,23 +7,43 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "wouter";
 import { useState } from "react";
-import type { Client, Qualification } from "@shared/schema";
-import { Users, UserPlus, Search, ArrowRight } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import type { Client } from "@shared/schema";
+import { BID_STAGE_LABELS } from "@shared/schema";
+import { Users, UserPlus, Search, ArrowRight, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 
 export default function ClientsPage() {
+  const { toast } = useToast();
   const [search, setSearch] = useState("");
 
   const { data: clients, isLoading } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
   });
 
-  const { data: qualifications } = useQuery<Qualification[]>({
-    queryKey: ["/api/qualifications"],
+  const deleteClientMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/clients/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: "Client deleted", description: "The client has been removed." });
+    },
+    onError: (e: Error) => {
+      toast({ title: "Error", description: e.message, variant: "destructive" });
+    },
   });
-
-  const qualMap = new Map<string, Qualification>();
-  qualifications?.forEach((q) => qualMap.set(q.clientId, q));
 
   const filtered = clients?.filter((c) =>
     c.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -82,50 +103,83 @@ export default function ClientsPage() {
         </Card>
       ) : (
         <div className="space-y-2">
-          {filtered.map((client) => {
-            const qual = qualMap.get(client.id);
-            return (
-              <Link key={client.id} href={`/clients/${client.id}`}>
-                <Card
-                  className={`p-4 hover-elevate cursor-pointer ${
-                    client.bidStage === "bid_accepted"
-                      ? "border-green-500 dark:border-green-400 bg-green-50 dark:bg-green-950/30"
-                      : client.bidStage === "bid_denied" || client.bidStage === "bid_rejected"
-                      ? "border-red-500 dark:border-red-400 bg-red-50 dark:bg-red-950/30"
-                      : ""
-                  }`}
-                  data-testid={`card-client-${client.id}`}
-                >
-                  <div className="flex items-center justify-between gap-4 flex-wrap">
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium truncate">{client.name}</p>
-                      <div className="flex flex-wrap items-center gap-2 mt-1">
-                        {client.contractingType && (
-                          <Badge variant="secondary" className="text-xs">
-                            {client.contractingType}
-                          </Badge>
-                        )}
-                        {client.phone && (
-                          <span className="text-xs text-muted-foreground">{client.phone}</span>
-                        )}
-                        {client.email && (
-                          <span className="text-xs text-muted-foreground">{client.email}</span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3 flex-shrink-0">
-                      {qual ? (
-                        <Badge variant="default">Scored</Badge>
-                      ) : (
-                        <Badge variant="outline" className="text-xs">Unscored</Badge>
+          {filtered.map((client) => (
+              <Card
+                key={client.id}
+                className={`p-4 ${
+                  client.bidStage === "bid_accepted"
+                    ? "border-green-500 dark:border-green-400 bg-green-50 dark:bg-green-950/30"
+                    : client.bidStage === "bid_denied" || client.bidStage === "bid_rejected"
+                    ? "border-red-500 dark:border-red-400 bg-red-50 dark:bg-red-950/30"
+                    : ""
+                }`}
+                data-testid={`card-client-${client.id}`}
+              >
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  <Link href={`/clients/${client.id}`} className="flex-1 min-w-0 hover-elevate cursor-pointer">
+                    <p className="font-medium truncate">{client.name}</p>
+                    <div className="flex flex-wrap items-center gap-2 mt-1">
+                      {client.contractingType && (
+                        <Badge variant="secondary" className="text-xs">
+                          {client.contractingType}
+                        </Badge>
                       )}
-                      <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                      {client.phone && (
+                        <span className="text-xs text-muted-foreground">{client.phone}</span>
+                      )}
+                      {client.email && (
+                        <span className="text-xs text-muted-foreground">{client.email}</span>
+                      )}
                     </div>
+                  </Link>
+                  <div className="flex items-center gap-3 flex-shrink-0">
+                    <Badge
+                      variant={
+                        client.bidStage === "bid_accepted" ? "default" :
+                        client.bidStage === "bid_denied" || client.bidStage === "bid_rejected" ? "destructive" :
+                        "secondary"
+                      }
+                      className="text-xs"
+                      data-testid={`badge-bid-stage-${client.id}`}
+                    >
+                      {BID_STAGE_LABELS[client.bidStage || "qualifying"] || "Qualifying"}
+                    </Badge>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          data-testid={`button-delete-client-${client.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Trash2 className="w-4 h-4 text-destructive" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete Client</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Are you sure you want to delete <strong>{client.name}</strong>? This will permanently remove all their data including qualifications and estimates.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            onClick={() => deleteClientMutation.mutate(client.id)}
+                            data-testid={`button-confirm-delete-${client.id}`}
+                          >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                    <Link href={`/clients/${client.id}`}>
+                      <ArrowRight className="w-4 h-4 text-muted-foreground" />
+                    </Link>
                   </div>
-                </Card>
-              </Link>
-            );
-          })}
+                </div>
+              </Card>
+          ))}
         </div>
       )}
     </div>
