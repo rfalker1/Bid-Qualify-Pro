@@ -319,7 +319,7 @@ export default function ClientDetail() {
                   ) : (
                     <>
                       <div className="flex items-center justify-between gap-2">
-                        {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" || key === "price" || key === "warranty" || key === "politicalAffiliation" || key === "communication" || key === "bidderOnJobsite" ? (
+                        {key === "quality" || key === "completionSpeed" || key === "bidResponseSpeed" || key === "price" || key === "warranty" || key === "politicalAffiliation" || key === "communication" || key === "bidderOnJobsite" || key === "fluentEnglish" ? (
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <label className="text-sm font-medium cursor-help underline decoration-dotted">{QUALIFICATION_LABELS[key]}</label>
@@ -339,7 +339,9 @@ export default function ClientDetail() {
                                 ? "The act of wearing clothing/accessories pertaining to political parties or talking about politics on jobsite/while providing service."
                                 : key === "communication"
                                 ? "Importance of ease of communication with contractor on jobsite and outside of jobsite."
-                                : "Importance of the person you met with and supplied the bid to be constantly monitoring the jobsite or consistently working the jobsite."}
+                                : key === "bidderOnJobsite"
+                                ? "Importance of the person you met with and supplied the bid to be constantly monitoring the jobsite or consistently working the jobsite."
+                                : "Slider value ranges of how important it is to be able to communicate in English with all people on jobsite/service provider. 1 means it is okay not to be able to communicate in English with anyone on jobsite. 10 means it's very important to be able to communicate with everyone on jobsite/service provider."}
                             </TooltipContent>
                           </Tooltip>
                         ) : (
