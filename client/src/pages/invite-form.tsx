@@ -358,7 +358,14 @@ export default function InviteForm() {
                   <div key={key} className="space-y-2">
                     {key === "noSmoking" ? (
                       <div className="flex items-center justify-between gap-4 py-2">
-                        <label className="text-sm font-medium">Smoking Preference</label>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <label className="text-sm font-medium cursor-help underline decoration-dotted">Smoking Preference</label>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" className="max-w-xs text-xs">
+                            As the client do you care if the service providers smoke on or close proximity to the Jobsite (not their property such as a vehicle). Can elaborate more in special notes.
+                          </TooltipContent>
+                        </Tooltip>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-muted-foreground">{(qualValues[key] ?? 1) >= 6 ? "No Smoking" : "Smoking"}</span>
                           <Switch
